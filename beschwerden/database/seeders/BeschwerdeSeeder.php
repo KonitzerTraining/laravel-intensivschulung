@@ -42,13 +42,29 @@ class BeschwerdeSeeder extends Seeder
             [BeschwerdeStatus::Abgelehnt],
         ];
 
+        // Bausteine für deutsche Beschreibungen statt Lorem ipsum
+        $saetze = [
+            'Das Problem besteht seit mehreren Tagen.', 'Ich habe es bereits telefonisch gemeldet, bisher ist nichts passiert.',
+            'Besonders abends ist das gefährlich.', 'Auch die Nachbarn haben sich schon darüber geärgert.',
+            'Ich bitte um eine kurze Rückmeldung, wann das behoben wird.', 'Kinder sind auf dem Schulweg betroffen.',
+            'Fotos kann ich gern nachreichen.', 'Vielen Dank im Voraus für Ihre Mühe.',
+        ];
+
         foreach (range(1, 60) as $i) {
             $kategorie = $kategorien->random();
             $beschwerde = Beschwerde::factory()
                 ->for($kategorie)
-                ->create(['betreff' => fake()->randomElement($betreffe[$kategorie->name] ?? ['Allgemeine Beschwerde'])]);
+                ->create([
+                    'betreff' => fake()->randomElement($betreffe[$kategorie->name] ?? ['Allgemeine Beschwerde']),
+                    'beschreibung' => implode(' ', fake()->randomElements($saetze, 3)),
+                ]);
 
-            $beschwerde->statuswechsel()->create(['nach_status' => BeschwerdeStatus::Eingegangen]);
+            // Erster Eintrag im Verlauf zum Eingangszeitpunkt (nicht zum Zeitpunkt des Seedens)
+            $beschwerde->statuswechsel()->create([
+                'nach_status' => BeschwerdeStatus::Eingegangen,
+                'bemerkung' => 'Beschwerde erfasst',
+                'created_at' => $beschwerde->eingegangen_am,
+            ]);
 
             $zeitpunkt = $beschwerde->eingegangen_am;
             foreach (fake()->randomElement($pfade) as $status) {
