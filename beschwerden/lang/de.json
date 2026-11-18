@@ -6,5 +6,7 @@
     "Pagination Navigation": "Seitennavigation",
     "Go to page :page": "Gehe zu Seite :page",
     "« Previous": "« Zurück",
-    "Next »": "Weiter »"
+    "Next »": "Weiter »",
+    "(and :count more error)": "(und :count weiterer Fehler)",
+    "(and :count more errors)": "(und :count weitere Fehler)"
 }
