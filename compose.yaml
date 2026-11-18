@@ -1,0 +1,71 @@
+# Docker Compose für die Schulungsumgebung
+# → Handbuch 1.3 „Die Container im Überblick“
+#
+# Start:   docker compose up -d
+# Stopp:   docker compose down        (Daten bleiben in den Volumes)
+# Reset:   docker compose down -v     (löscht auch die Datenbanken)
+#
+# Alle Kennwörter hier sind reine Platzhalter für die lokale Schulungsumgebung.
+# In echten Umgebungen kommen sie aus einer .env-Datei bzw. einem Secret-Store.
+
+services:
+  # Apache + PHP 8.4 mit allen Erweiterungen, die die Anwendung braucht
+  app:
+    build: ./docker/php
+    ports:
+      - "8080:80"                      # http://localhost:8080
+    volumes:
+      - ./beschwerden:/var/www/html    # Quellcode live einbinden, kein Neubau nötig
+    environment:
+      DB_HOST: db                      # im Docker-Netz heißt der Datenbank-Container „db“
+      DB_PORT: 5432
+      DB_BESTAND_HOST: bestand
+      DB_BESTAND_PORT: 3306
+      LDAP_HOST: ldap
+    depends_on:
+      - db
+      - bestand
+
+  # Zieldatenbank PostgreSQL 17
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: beschwerden
+      POSTGRES_USER: beschwerden
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-schulung}
+    ports:
+      - "5433:5432"                    # 5433 auf dem Rechner, weil 5432 oft schon belegt ist
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro   # legt die Testdatenbank an
+
+  # Bestandsdatenbank MariaDB 11 mit dem Schema des Altsystems
+  # → Handbuch 10.2 „MariaDB als zweite Verbindung“
+  bestand:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: altsystem
+      MARIADB_USER: altsystem
+      MARIADB_PASSWORD: ${DB_BESTAND_PASSWORD:-schulung}
+      MARIADB_ROOT_PASSWORD: ${DB_BESTAND_ROOT_PASSWORD:-schulung-root}
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./docker/mariadb:/docker-entrypoint-initdb.d:ro
+
+  # Test-LDAP (OpenLDAP) mit drei Benutzerkonten der Musterstadt
+  # → Handbuch 16.2 „Anmeldung gegen LDAP“
+  ldap:
+    image: osixia/openldap:1.5.0
+    command: --copy-service
+    environment:
+      LDAP_ORGANISATION: "Stadt Musterstadt"
+      LDAP_DOMAIN: musterstadt.test
+      LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD:-schulung}
+    ports:
+      - "3389:389"
+    volumes:
+      - ./docker/ldap:/container/service/slapd/assets/config/bootstrap/ldif/custom:ro
+
+volumes:
+  pgdata:

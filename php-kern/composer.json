@@ -1,0 +1,12 @@
+{
+    "name": "konitzer-training/php-kern",
+    "description": "Übungsbeispiele PHP-Kern für erfahrene Entwickler",
+    "require": {
+        "php": "^8.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Kern\\": "src/"
+        }
+    }
+}

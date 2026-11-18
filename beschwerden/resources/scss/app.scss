@@ -1,0 +1,35 @@
+// Bootstrap aus node_modules – wird von Vite in public/build gebündelt
+// → Handbuch 4.4 „Bootstrap lokal über Vite“
+
+// Eigene Farben VOR dem Import setzen, damit Bootstrap sie überall verwendet.
+// Petrol #0b6e99 statt helleren Tönen: Kontrast zu Weiß 5,6 : 1 (WCAG AA verlangt 4,5 : 1)
+// → Handbuch 14.3 „Kontraste prüfen“
+$primary: #0b6e99;
+$success: #4d7a14;
+
+// Systemschriften statt Webfonts: nichts wird von fremden Servern geladen
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+@import "bootstrap/scss/bootstrap";
+
+// Sprunglink „Zum Inhalt“ erst bei Tastaturfokus sichtbar
+// → Handbuch 14.2 „Semantik, Labels und Tastatur“
+.sprunglink {
+    position: absolute;
+    left: -9999px;
+
+    &:focus {
+        left: 1rem;
+        top: 1rem;
+        z-index: 1000;
+        padding: .5rem 1rem;
+        background: $white;
+        border: 2px solid $primary;
+    }
+}
+
+// Deutlich sichtbarer Fokusrahmen für Tastaturbedienung
+:focus-visible {
+    outline: 3px solid #f0b400;
+    outline-offset: 2px;
+}
