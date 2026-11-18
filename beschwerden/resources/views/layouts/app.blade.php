@@ -25,6 +25,11 @@
                 <div class="collapse navbar-collapse" id="navigation">
                     <ul class="navbar-nav me-auto">
                         <li class="nav-item">
+                            <a class="nav-link @if (request()->routeIs('beschwerden.*')) active @endif"
+                               @if (request()->routeIs('beschwerden.*')) aria-current="page" @endif
+                               href="{{ route('beschwerden.index') }}">Beschwerden</a>
+                        </li>
+                        <li class="nav-item">
                             {{-- request()->routeIs() markiert den aktiven Menüpunkt --}}
                             <a class="nav-link @if (request()->routeIs('ablauf')) active @endif"
                                @if (request()->routeIs('ablauf')) aria-current="page" @endif

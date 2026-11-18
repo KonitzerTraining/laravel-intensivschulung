@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\BeschwerdeStatus;
+use App\Enums\Eingangskanal;
+use App\Enums\Prioritaet;
+use Database\Factories\BeschwerdeFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+
+// Zentrales Modell: eine Beschwerde einer Bürgerin oder eines Bürgers
+// Active Record: das Objekt kennt seine Tabelle und speichert sich selbst ($beschwerde->save())
+// → Handbuch 6.1 „Active Record im Vergleich“ und 6.2 „Modelle“
+#[Table('beschwerden')]
+#[Fillable([
+    'betreff', 'beschreibung', 'ort', 'eingangskanal', 'prioritaet',
+    'kategorie_id', 'fachbereich_id',
+    'buerger_name', 'buerger_email', 'buerger_telefon', 'rueckmeldung_erwuenscht',
+    'eingegangen_am', 'zusatzdaten',
+])]
+class Beschwerde extends Model
+{
+    /** @use HasFactory<BeschwerdeFactory> */
+    use HasFactory;
+
+    use SoftDeletes;
+
+    // Casts wandeln Datenbankwerte in PHP-Typen um – und beim Speichern zurück
+    // → Handbuch 6.4 „Casts mit Enums“
+    protected function casts(): array
+    {
+        return [
+            'status' => BeschwerdeStatus::class,
+            'eingangskanal' => Eingangskanal::class,
+            'prioritaet' => Prioritaet::class,
+            'rueckmeldung_erwuenscht' => 'boolean',
+            'eingegangen_am' => 'immutable_datetime',
+            'frist_bis' => 'immutable_date',
+            'abgeschlossen_am' => 'immutable_datetime',
+            'zusatzdaten' => 'array',          // jsonb ↔ PHP-Array
+        ];
+    }
+
+    // Model-Events: läuft vor dem ersten INSERT
+    // → Handbuch 6.6 „Aktenzeichen über eine Sequenz“
+    protected static function booted(): void
+    {
+        static::creating(function (Beschwerde $beschwerde): void {
+            $beschwerde->eingegangen_am ??= now();
+            $beschwerde->status ??= BeschwerdeStatus::Eingegangen;
+
+            // Fachbereich und Frist ergeben sich aus der Kategorie, wenn nicht gesetzt
+            $kategorie = $beschwerde->kategorie;
+            $beschwerde->fachbereich_id ??= $kategorie?->fachbereich_id;
+            $beschwerde->frist_bis ??= $beschwerde->eingegangen_am
+                ->addDays($kategorie?->frist_tage ?? config('beschwerden.standardfrist_tage'));
+
+            $beschwerde->aktenzeichen ??= self::naechstesAktenzeichen($beschwerde->eingegangen_am->year);
+        });
+    }
+
+    // nextval() holt die nächste Nummer – auch bei parallelen Zugriffen eindeutig
+    public static function naechstesAktenzeichen(int $jahr): string
+    {
+        $nummer = DB::selectOne("SELECT nextval('beschwerden_aktenzeichen_seq') AS nr")->nr;
+
+        return sprintf('%s-%d-%05d', config('beschwerden.aktenzeichen_prefix'), $jahr, $nummer);
+    }
+
+    // ---------------------------------------------------------------- Relationen
+    // → Handbuch 6.3 „Relationen“
+
+    /** @return BelongsTo<Kategorie, $this> */
+    public function kategorie(): BelongsTo
+    {
+        return $this->belongsTo(Kategorie::class);
+    }
+
+    /** @return BelongsTo<Fachbereich, $this> */
+    public function fachbereich(): BelongsTo
+    {
+        return $this->belongsTo(Fachbereich::class);
+    }
+
+    /** @return HasMany<Statuswechsel, $this> */
+    public function statuswechsel(): HasMany
+    {
+        return $this->hasMany(Statuswechsel::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    // ---------------------------------------------------------------- Scopes
+    // → Handbuch 6.5 „Query Builder und Scopes“
+
+    #[Scope]
+    protected function offen(Builder $query): void
+    {
+        $query->whereNotIn('status', [BeschwerdeStatus::Erledigt, BeschwerdeStatus::Abgelehnt]);
+    }
+
+    #[Scope]
+    protected function ueberfaellig(Builder $query): void
+    {
+        $query->offen()->whereDate('frist_bis', '<', today());
+    }
+
+    // ---------------------------------------------------------------- berechnete Attribute
+    // Aufruf als Eigenschaft: $beschwerde->ist_ueberfaellig
+    // → Handbuch 6.4 „Casts mit Enums“
+
+    /** @return Attribute<bool, never> */
+    protected function istUeberfaellig(): Attribute
+    {
+        return Attribute::get(
+            fn (): bool => ! $this->status->istAbgeschlossen() && $this->frist_bis->isPast() && ! $this->frist_bis->isToday()
+        );
+    }
+}
