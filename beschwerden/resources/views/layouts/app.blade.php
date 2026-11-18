@@ -24,6 +24,7 @@
                 </button>
                 <div class="collapse navbar-collapse" id="navigation">
                     <ul class="navbar-nav me-auto">
+                        @auth
                         <li class="nav-item">
                             <a class="nav-link @if (request()->routeIs('beschwerden.*')) active @endif"
                                @if (request()->routeIs('beschwerden.*')) aria-current="page" @endif
@@ -35,7 +36,23 @@
                                @if (request()->routeIs('ablauf')) aria-current="page" @endif
                                href="{{ route('ablauf') }}">Ablauf</a>
                         </li>
+                        @endauth
+                        @can('exportieren')
+                            <li class="nav-item">
+                                <a class="nav-link @if (request()->routeIs('exporte.*')) active @endif"
+                                   @if (request()->routeIs('exporte.*')) aria-current="page" @endif
+                                   href="{{ route('exporte.index') }}">Exporte</a>
+                            </li>
+                        @endcan
                     </ul>
+                    {{-- @auth: nur für angemeldete Personen → Handbuch 16.2 „Anmeldung gegen LDAP“ --}}
+                    @auth
+                        <span class="navbar-text text-white me-3">{{ auth()->user()->name }} · {{ auth()->user()->rolle->label() }}</span>
+                        <form method="POST" action="{{ route('abmelden') }}" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-light btn-sm">Abmelden</button>
+                        </form>
+                    @endauth
                 </div>
             </div>
         </nav>

@@ -85,6 +85,12 @@ class Beschwerde extends Model
         return $this->belongsTo(Fachbereich::class);
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function bearbeitung(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'bearbeitung_id');
+    }
+
     /** @return HasMany<Statuswechsel, $this> */
     public function statuswechsel(): HasMany
     {
@@ -104,6 +110,28 @@ class Beschwerde extends Model
     protected function ueberfaellig(Builder $query): void
     {
         $query->offen()->whereDate('frist_bis', '<', today());
+    }
+
+    /**
+     * Filter aus der Tabellenansicht – Werte kommen aus der URL (?q=…&status=…)
+     * → Handbuch 13.3 „Filter und Suche“
+     *
+     * @param  array<string, mixed>  $filter
+     */
+    #[Scope]
+    protected function gefiltert(Builder $query, array $filter): void
+    {
+        // when(): Bedingung nur anwenden, wenn der Wert gesetzt ist
+        $query
+            ->when($filter['q'] ?? null, fn (Builder $q, string $suche) => $q->whereAny(
+                ['aktenzeichen', 'betreff', 'beschreibung', 'ort'],
+                'ilike',                                  // ILIKE: PostgreSQL, ohne Groß-/Kleinschreibung
+                '%'.addcslashes($suche, '%_\\').'%',     // % und _ aus der Eingabe entschärfen
+            ))
+            ->when($filter['status'] ?? null, fn (Builder $q, string $status) => $q->where('status', $status))
+            ->when($filter['fachbereich_id'] ?? null, fn (Builder $q, $id) => $q->where('fachbereich_id', $id))
+            ->when($filter['kategorie_id'] ?? null, fn (Builder $q, $id) => $q->where('kategorie_id', $id))
+            ->when($filter['ueberfaellig'] ?? false, fn (Builder $q) => $q->ueberfaellig());
     }
 
     // ---------------------------------------------------------------- berechnete Attribute

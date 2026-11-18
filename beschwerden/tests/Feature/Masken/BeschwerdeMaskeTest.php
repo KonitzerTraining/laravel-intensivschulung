@@ -16,6 +16,12 @@ class BeschwerdeMaskeTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->alsLeitung();   // seit Tag 4 sind alle Seiten nur nach Anmeldung erreichbar
+    }
+
     /** @return array<string, mixed> */
     private function gueltigeDaten(array $abweichend = []): array
     {

@@ -10,8 +10,11 @@ use App\Enums\Prioritaet;
 use App\Http\Requests\BeschwerdeRequest;
 use App\Models\Beschwerde;
 use App\Models\Fachbereich;
+use App\Models\Kategorie;
 use App\Services\BeschwerdeService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 // Resource-Controller: index, create, store, show, edit, update
@@ -22,20 +25,43 @@ class BeschwerdeController extends Controller
     // → Handbuch 9.2 „Service-Klassen und Dependency Injection“
     public function __construct(private readonly BeschwerdeService $service) {}
 
-    public function index(): View
+    // Spalten, nach denen sortiert werden darf – alles andere wird ignoriert.
+    // Nie einen Spaltennamen ungeprüft aus der URL in die Abfrage übernehmen!
+    // → Handbuch 13.4 „Sortierung“
+    private const SORTIERBAR = ['aktenzeichen', 'betreff', 'status', 'eingegangen_am', 'frist_bis'];
+
+    public function index(Request $request): View
     {
+        Gate::authorize('viewAny', Beschwerde::class);
+
+        $filter = $request->only(['q', 'status', 'fachbereich_id', 'kategorie_id', 'ueberfaellig']);
+        $sortierung = in_array($request->query('sort'), self::SORTIERBAR, true) ? $request->query('sort') : 'eingegangen_am';
+        $richtung = $request->query('richtung') === 'asc' ? 'asc' : 'desc';
+
         // with([...]) lädt Kategorie und Fachbereich in je EINER weiteren Abfrage (Eager Loading)
         // → Handbuch 6.7 „Eager Loading und das N+1-Problem“
         $beschwerden = Beschwerde::with(['kategorie', 'fachbereich'])
-            ->latest('eingegangen_am')
-            ->limit(25)
-            ->get();
+            ->gefiltert($filter)
+            ->orderBy($sortierung, $richtung)
+            ->orderBy('id', $richtung)                  // eindeutige Reihenfolge bei gleichen Werten
+            ->paginate(config('beschwerden.pro_seite'))
+            ->withQueryString();                        // Filter bleiben beim Blättern erhalten
+        // → Handbuch 13.2 „Paginierung“
 
-        return view('beschwerden.index', compact('beschwerden'));
+        return view('beschwerden.index', [
+            'beschwerden' => $beschwerden,
+            'filter' => $filter,
+            'sortierung' => $sortierung,
+            'richtung' => $richtung,
+            'fachbereiche' => Fachbereich::orderBy('name')->pluck('name', 'id')->all(),
+            'kategorien' => Kategorie::orderBy('name')->pluck('name', 'id')->all(),
+        ]);
     }
 
     public function create(): View
     {
+        Gate::authorize('create', Beschwerde::class);
+
         return view('beschwerden.create', $this->auswahllisten() + ['beschwerde' => new Beschwerde]);
     }
 
@@ -57,6 +83,8 @@ class BeschwerdeController extends Controller
     // → Handbuch 12.4 „Auswahllisten und Master-Detail“
     public function show(Beschwerde $beschwerde): View
     {
+        Gate::authorize('view', $beschwerde);
+
         $beschwerde->load(['kategorie', 'fachbereich', 'statuswechsel.user']);
 
         return view('beschwerden.show', compact('beschwerde'));
@@ -64,6 +92,8 @@ class BeschwerdeController extends Controller
 
     public function edit(Beschwerde $beschwerde): View
     {
+        Gate::authorize('update', $beschwerde);
+
         return view('beschwerden.edit', $this->auswahllisten() + compact('beschwerde'));
     }
 

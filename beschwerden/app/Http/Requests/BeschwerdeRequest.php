@@ -6,6 +6,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Eingangskanal;
 use App\Enums\Prioritaet;
+use App\Models\Beschwerde;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,9 +15,15 @@ use Illuminate\Validation\Rule;
 // → Handbuch 12.2 „Form Requests und Validierungsregeln“
 class BeschwerdeRequest extends FormRequest
 {
+    // Berechtigung über die Policy: beim Anlegen „create“, beim Bearbeiten „update“
+    // → Handbuch 16.3 „Rollen, Policies und Gates“
     public function authorize(): bool
     {
-        return true;   // ab Tag 4 über die Policy (BeschwerdePolicy)
+        $beschwerde = $this->route('beschwerde');
+
+        return $beschwerde
+            ? $this->user()->can('update', $beschwerde)
+            : $this->user()->can('create', Beschwerde::class);
     }
 
     /** @return array<string, mixed> */

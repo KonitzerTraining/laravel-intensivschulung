@@ -15,4 +15,8 @@ return [
 
     // Einträge pro Seite in Tabellen
     'pro_seite' => 15,
+
+    // Bis zu so vielen Zeilen wird sofort exportiert, darüber im Hintergrund (Queue)
+    // → Handbuch 15.3 „Große Exporte als Queue-Job“
+    'export_sofort_max' => (int) env('BESCHWERDEN_EXPORT_SOFORT_MAX', 1000),
 ];

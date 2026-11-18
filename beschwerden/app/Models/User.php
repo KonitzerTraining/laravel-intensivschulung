@@ -1,32 +1,51 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Rolle;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use LdapRecord\Laravel\Auth\AuthenticatesWithLdap;
+use LdapRecord\Laravel\Auth\LdapAuthenticatable;
 
-#[Fillable(['name', 'email', 'password'])]
+// Benutzerkonto der Verwaltung – lokal oder aus dem LDAP synchronisiert
+// → Handbuch 16.2 „Anmeldung gegen LDAP“
+#[Fillable(['name', 'email', 'password', 'benutzername', 'rolle', 'fachbereich_id'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements LdapAuthenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use AuthenticatesWithLdap;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    // guid/domain für den Abgleich mit dem Verzeichnis
+    use HasApiTokens;   /** @use HasFactory<UserFactory> */
+    use HasFactory;            // API-Tokens mit Sanctum (Tag 5)
+    use Notifiable;
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'password' => 'hashed',   // wird beim Zuweisen automatisch mit bcrypt gehasht
+            'rolle' => Rolle::class,
         ];
+    }
+
+    /** @return BelongsTo<Fachbereich, $this> */
+    public function fachbereich(): BelongsTo
+    {
+        return $this->belongsTo(Fachbereich::class);
+    }
+
+    public function istLeitung(): bool
+    {
+        return in_array($this->rolle, [Rolle::Leitung, Rolle::Admin], true);
     }
 }

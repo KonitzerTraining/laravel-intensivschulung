@@ -15,6 +15,12 @@ class StartseiteTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->alsLeitung();   // seit Tag 4 sind alle Seiten nur nach Anmeldung erreichbar
+    }
+
     public function test_startseite_zeigt_kennzahlen(): void
     {
         Beschwerde::factory()->count(3)->create();
@@ -34,12 +40,23 @@ class StartseiteTest extends TestCase
 
     public function test_liste_laedt_ohne_n_plus_1_abfragen(): void
     {
-        Beschwerde::factory()->count(20)->create();
+        // Gleich viele Abfragen bei 2 und bei 12 Beschwerden – sonst wäre es ein N+1-Problem
+        Beschwerde::factory()->count(2)->create();
+        $wenige = $this->zaehleAbfragen(fn () => $this->get(route('beschwerden.index'))->assertOk());
 
+        Beschwerde::factory()->count(10)->create();
+        $viele = $this->zaehleAbfragen(fn () => $this->get(route('beschwerden.index'))->assertOk());
+
+        $this->assertSame($wenige, $viele);
+    }
+
+    private function zaehleAbfragen(callable $aktion): int
+    {
+        DB::flushQueryLog();
         DB::enableQueryLog();
-        $this->get(route('beschwerden.index'))->assertOk();
+        $aktion();
+        DB::disableQueryLog();
 
-        // Beschwerden + Kategorien + Fachbereiche = 3 Abfragen, egal wie viele Zeilen
-        $this->assertLessThanOrEqual(3, count(DB::getQueryLog()));
+        return count(DB::getQueryLog());
     }
 }

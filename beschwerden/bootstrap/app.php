@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\Sicherheitsheader;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,7 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Eigene Middleware für alle Antworten
+        // → Handbuch 16.4 „OWASP Top 10 im Laravel-Kontext“
+        $middleware->append(Sicherheitsheader::class);
+
+        // Nicht angemeldet? Dann zur Anmeldeseite
+        $middleware->redirectGuestsTo(fn () => route('anmelden'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

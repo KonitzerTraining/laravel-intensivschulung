@@ -11,9 +11,13 @@ use Illuminate\Validation\Rule;
 // → Handbuch 12.4 „Auswahllisten und Master-Detail“
 class StatuswechselRequest extends FormRequest
 {
+    // → Handbuch 16.3 „Rollen, Policies und Gates“
     public function authorize(): bool
     {
-        return true;   // ab Tag 4 über die Policy
+        $ziel = BeschwerdeStatus::tryFrom((string) $this->input('status'));
+
+        // Unbekannter Status: durchlassen, die Validierung meldet den Fehler verständlich
+        return $ziel === null || $this->user()->can('statusWechseln', [$this->route('beschwerde'), $ziel]);
     }
 
     /** @return array<string, mixed> */

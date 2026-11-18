@@ -1,5 +1,6 @@
 <?php
 
+use App\Ldap\RolleAusVerzeichnis;
 use App\Models\User;
 
 return [
@@ -40,7 +41,8 @@ return [
     'guards' => [
         'web' => [
             'driver' => 'session',
-            'provider' => 'users',
+            // AUTH_PROVIDER=ldap in der .env schaltet auf Anmeldung gegen das Verzeichnis um
+            'provider' => env('AUTH_PROVIDER', 'users'),
         ],
     ],
 
@@ -62,6 +64,26 @@ return [
     */
 
     'providers' => [
+        // Anmeldung über LDAP; Benutzer werden bei der Anmeldung in die Tabelle users übernommen
+        // → Handbuch 16.2 „Anmeldung gegen LDAP“
+        'ldap' => [
+            'driver' => 'ldap',
+            'model' => LdapRecord\Models\OpenLDAP\User::class,
+            'rules' => [],
+            'database' => [
+                'model' => User::class,
+                'sync_passwords' => false,          // Kennwörter bleiben im Verzeichnis
+                'sync_attributes' => [
+                    'name' => 'cn',
+                    'email' => 'mail',
+                    RolleAusVerzeichnis::class,
+                ],
+                'sync_existing' => [
+                    'email' => 'mail',
+                ],
+            ],
+        ],
+
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),

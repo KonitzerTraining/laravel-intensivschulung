@@ -20,7 +20,10 @@
         @if ($beschwerde->ist_ueberfaellig)
             <span class="badge text-bg-danger">Frist überschritten</span>
         @endif
-        <a href="{{ route('beschwerden.edit', $beschwerde) }}" class="btn btn-outline-primary btn-sm ms-auto">Bearbeiten</a>
+        {{-- Schaltfläche nur zeigen, wenn die Policy es erlaubt → Handbuch 16.3 „Rollen, Policies und Gates“ --}}
+        @can('update', $beschwerde)
+            <a href="{{ route('beschwerden.edit', $beschwerde) }}" class="btn btn-outline-primary btn-sm ms-auto">Bearbeiten</a>
+        @endcan
     </div>
 
     <div class="row g-4">
@@ -51,15 +54,22 @@
         <div class="col-lg-5">
             <section class="bg-white border rounded p-4 h-100" aria-labelledby="statuswechsel-titel">
                 <h2 id="statuswechsel-titel" class="h5">Status ändern</h2>
+                @php
+                    // Nur Folgestatus anbieten, die erlaubt sind UND die die Person setzen darf
+                    $moeglich = collect($beschwerde->status->folgestatus())
+                        ->filter(fn ($s) => auth()->user()->can('statusWechseln', [$beschwerde, $s]))
+                        ->mapWithKeys(fn ($s) => [$s->value => $s->label()])
+                        ->all();
+                @endphp
                 @if ($beschwerde->status->istAbgeschlossen())
                     <p class="mb-0">Die Beschwerde ist abgeschlossen ({{ $beschwerde->abgeschlossen_am?->format('d.m.Y') }}).</p>
+                @elseif ($moeglich === [])
+                    <p class="mb-0">Sie können den Status dieser Beschwerde nicht ändern.</p>
                 @else
                     <form method="POST" action="{{ route('beschwerden.status', $beschwerde) }}">
                         @csrf
                         {{-- Nur die erlaubten Folgestatus anbieten --}}
-                        <x-form.select name="status" label="Neuer Status"
-                                       :optionen="collect($beschwerde->status->folgestatus())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->all()"
-                                       required />
+                        <x-form.select name="status" label="Neuer Status" :optionen="$moeglich" required />
                         <x-form.textarea name="bemerkung" label="Bemerkung" rows="3" hilfe="Pflicht bei Ablehnung" />
                         <button type="submit" class="btn btn-primary">Status ändern</button>
                     </form>
