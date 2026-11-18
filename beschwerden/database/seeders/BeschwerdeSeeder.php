@@ -15,6 +15,24 @@ class BeschwerdeSeeder extends Seeder
     {
         $kategorien = Kategorie::all();
 
+        // Passende Betreffe je Kategorie, damit die Beispieldaten realistisch wirken
+        $betreffe = [
+            'Straßenschaden' => ['Schlagloch vor dem Haus', 'Gehweg abgesackt', 'Bordstein beschädigt'],
+            'Straßenbeleuchtung' => ['Straßenlaterne defekt', 'Laterne flackert die ganze Nacht'],
+            'Verkehrszeichen' => ['Stoppschild verdreht', 'Ampel zu kurz für Fußgänger'],
+            'Lärm' => ['Lärm durch Baustelle am Sonntag', 'Laute Musik nach 22 Uhr'],
+            'Falschparken' => ['Falschparker in der Feuerwehrzufahrt', 'Gehweg dauerhaft zugeparkt'],
+            'Verschmutzung' => ['Graffiti an der Schule', 'Hundekot auf dem Spielweg'],
+            'Spielplatz' => ['Spielplatzgerät beschädigt', 'Sand im Sandkasten verschmutzt'],
+            'Baumpflege' => ['Baum droht umzustürzen', 'Hecke ragt in den Radweg'],
+            'Grünanlage' => ['Rasen im Stadtpark nicht gemäht', 'Parkbank zerbrochen'],
+            'Müllabfuhr' => ['Mülltonnen nicht geleert', 'Biotonne beim Leeren beschädigt'],
+            'Illegale Ablagerung' => ['Sperrmüll auf dem Gehweg', 'Altreifen am Waldrand'],
+            'Wartezeit' => ['Lange Wartezeit im Bürgerbüro', 'Kein Termin vor Ablauf des Ausweises'],
+            'Freundlichkeit' => ['Unfreundliche Auskunft am Telefon'],
+            'Online-Dienste' => ['Online-Formular bricht ab', 'Terminbuchung funktioniert nicht'],
+        ];
+
         // Statuspfade, die tatsächlich erlaubt sind (siehe BeschwerdeStatus::folgestatus())
         $pfade = [
             [],
@@ -25,9 +43,10 @@ class BeschwerdeSeeder extends Seeder
         ];
 
         foreach (range(1, 60) as $i) {
+            $kategorie = $kategorien->random();
             $beschwerde = Beschwerde::factory()
-                ->for($kategorien->random())
-                ->create();
+                ->for($kategorie)
+                ->create(['betreff' => fake()->randomElement($betreffe[$kategorie->name] ?? ['Allgemeine Beschwerde'])]);
 
             $beschwerde->statuswechsel()->create(['nach_status' => BeschwerdeStatus::Eingegangen]);
 
