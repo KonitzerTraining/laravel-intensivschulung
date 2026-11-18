@@ -68,4 +68,4 @@ git checkout tag2
 | `tag3` | Service mit DTO, Trait, Bestandsdatenbank MariaDB und Import, Blade-Komponenten, Eingabemasken, Statuswechsel |
 | `tag4` | Tabelle mit Filter, Suche, Sortierung, Paginierung; Barrierefreiheit; Excel-Export (Queue); LDAP; Rollen und Policies |
 | `tag5` | REST-API mit Sanctum, Feature-Tests, Larastan, GitLab-Pipeline, Produktions-Image |
-| `v1.0` | Stand zum Seminarende (= `tag5` plus Unterlagen) |
+| `v1.0` | Stand zum Seminarende: `tag5` plus deutsche Seitennavigation, realistischere Beispieldaten und Unterlagen |

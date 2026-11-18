@@ -22,6 +22,9 @@ Stand zum Seminar „Laravel-Intensivschulung“ (14.–18.12.2026).
 - **Tag 5** (`tag5`): REST-API `/api/v1/beschwerden` mit API-Resources und Sanctum-Tokens (Fähigkeiten lesen/schreiben),
   Befehl `api:token`, Feature-Tests für Masken und API, Larastan Stufe 5, GitLab-Pipeline, Produktions-Dockerfile.
 - Übungsblatt `Uebungen.md` (Ü1–Ü19, Basis und Vertiefung).
+- Nach `tag5`: deutsche Texte für Seitennavigation und JSON-Fehlerzusammenfassung (`lang/de.json`),
+  Beispieldaten mit passenden Betreffen und deutschen Beschreibungen je Kategorie.
+- Code-Kommentare verweisen auf das Handbuch „Laravel-Intensivschulung“ Version 1.0 (`→ Handbuch 6.3 „Relationen“`).
 
 ### Technik
 
