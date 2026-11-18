@@ -18,6 +18,14 @@ use LdapRecord\Laravel\Auth\LdapAuthenticatable;
 
 // Benutzerkonto der Verwaltung – lokal oder aus dem LDAP synchronisiert
 // → Handbuch 16.2 „Anmeldung gegen LDAP“
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property string|null $benutzername
+ * @property Rolle $rolle
+ * @property int|null $fachbereich_id
+ */
 #[Fillable(['name', 'email', 'password', 'benutzername', 'rolle', 'fachbereich_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements LdapAuthenticatable
@@ -25,8 +33,11 @@ class User extends Authenticatable implements LdapAuthenticatable
     use AuthenticatesWithLdap;
 
     // guid/domain für den Abgleich mit dem Verzeichnis
-    use HasApiTokens;   /** @use HasFactory<UserFactory> */
+    use HasApiTokens;
+
+    /** @use HasFactory<UserFactory> */
     use HasFactory;            // API-Tokens mit Sanctum (Tag 5)
+
     use Notifiable;
 
     protected function casts(): array

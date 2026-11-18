@@ -5,6 +5,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\Http\Middleware\CheckAbilities;
+use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,8 +20,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // → Handbuch 16.4 „OWASP Top 10 im Laravel-Kontext“
         $middleware->append(Sicherheitsheader::class);
 
-        // Nicht angemeldet? Dann zur Anmeldeseite
-        $middleware->redirectGuestsTo(fn () => route('anmelden'));
+        // Kurznamen für die Fähigkeiten-Prüfung der API-Tokens
+        // → Handbuch 17.4 „Token-Authentifizierung mit Sanctum“
+        $middleware->alias([
+            'abilities' => CheckAbilities::class,
+            'ability' => CheckForAnyAbility::class,
+        ]);
+
+        // Nicht angemeldet? Dann zur Anmeldeseite (API-Aufrufe bekommen stattdessen 401)
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : route('anmelden'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

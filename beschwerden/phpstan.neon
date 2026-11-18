@@ -1,0 +1,11 @@
+# Statische Analyse mit Larastan (PHPStan + Laravel-Wissen)
+# Aufruf: ./vendor/bin/phpstan analyse
+# → Handbuch 19.2 „Statische Analyse“
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app/
+    # Stufe 0 (locker) bis 10 (sehr streng); 5 ist ein guter Start für neue Projekte
+    level: 5

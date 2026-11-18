@@ -11,6 +11,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 // Ein im Hintergrund erzeugter Excel-Export
 // → Handbuch 15.3 „Große Exporte als Queue-Job“
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property string $dateiname
+ * @property string|null $pfad
+ * @property array<string, mixed>|null $filter
+ * @property string $status
+ */
 #[Table('exporte')]
 #[Fillable(['user_id', 'dateiname', 'pfad', 'filter', 'status', 'fertig_am'])]
 class Export extends Model

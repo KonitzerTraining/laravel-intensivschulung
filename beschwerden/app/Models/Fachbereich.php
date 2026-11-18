@@ -15,6 +15,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 // Organisationseinheit der Verwaltung (Tiefbau, Ordnungsamt …)
 // → Handbuch 6.2 „Modelle“
+/**
+ * @property int $id
+ * @property string $kuerzel
+ * @property string $name
+ * @property bool $aktiv
+ * @property-read int $offen         aus withCount()
+ * @property-read int $ueberfaellig  aus withCount()
+ */
 #[Table('fachbereiche')] // deutscher Plural – Laravel würde sonst „fachbereichs“ raten
 #[Fillable(['kuerzel', 'name', 'email', 'aktiv'])]
 class Fachbereich extends Model
@@ -43,6 +51,7 @@ class Fachbereich extends Model
 
     // Lokaler Scope: Fachbereich::aktiv()->get()
     // → Handbuch 6.5 „Query Builder und Scopes“
+    /** @param  Builder<Fachbereich>  $query */
     #[Scope]
     protected function aktiv(Builder $query): void
     {

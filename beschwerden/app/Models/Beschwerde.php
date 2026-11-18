@@ -8,6 +8,7 @@ use App\Enums\BeschwerdeStatus;
 use App\Enums\Eingangskanal;
 use App\Enums\Prioritaet;
 use App\Models\Concerns\HatAktenzeichen;
+use Carbon\CarbonInterface;
 use Database\Factories\BeschwerdeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -23,6 +24,33 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 // Zentrales Modell: eine Beschwerde einer Bürgerin oder eines Bürgers
 // Active Record: das Objekt kennt seine Tabelle und speichert sich selbst ($beschwerde->save())
 // → Handbuch 6.1 „Active Record im Vergleich“ und 6.2 „Modelle“
+/**
+ * PHPDoc-Eigenschaften: helfen PhpStorm und Larastan, die Typen nach dem Cast zu kennen
+ * → Handbuch 19.2 „Statische Analyse“
+ *
+ * @property int $id
+ * @property string $aktenzeichen
+ * @property string $betreff
+ * @property string $beschreibung
+ * @property string|null $ort
+ * @property BeschwerdeStatus $status
+ * @property Eingangskanal $eingangskanal
+ * @property Prioritaet $prioritaet
+ * @property int $kategorie_id
+ * @property int $fachbereich_id
+ * @property int|null $bearbeitung_id
+ * @property string|null $buerger_name
+ * @property string|null $buerger_email
+ * @property string|null $buerger_telefon
+ * @property bool $rueckmeldung_erwuenscht
+ * @property CarbonInterface $eingegangen_am
+ * @property CarbonInterface $frist_bis
+ * @property CarbonInterface|null $abgeschlossen_am
+ * @property array<string, mixed>|null $zusatzdaten
+ * @property-read bool $ist_ueberfaellig
+ * @property-read Kategorie $kategorie
+ * @property-read Fachbereich $fachbereich
+ */
 #[Table('beschwerden')]
 #[Fillable([
     'betreff', 'beschreibung', 'ort', 'eingangskanal', 'prioritaet',
@@ -62,11 +90,12 @@ class Beschwerde extends Model
             $beschwerde->eingegangen_am ??= now();
             $beschwerde->status ??= BeschwerdeStatus::Eingegangen;
 
-            // Fachbereich und Frist ergeben sich aus der Kategorie, wenn nicht gesetzt
-            $kategorie = $beschwerde->kategorie;
+            // Fachbereich und Frist ergeben sich aus der Kategorie, wenn nicht gesetzt.
+            // ?? prüft wie isset(): auch $kategorie->frist_tage bei $kategorie === null ist erlaubt
+            $kategorie = Kategorie::find($beschwerde->kategorie_id);
             $beschwerde->fachbereich_id ??= $kategorie?->fachbereich_id;
             $beschwerde->frist_bis ??= $beschwerde->eingegangen_am
-                ->addDays($kategorie?->frist_tage ?? config('beschwerden.standardfrist_tage'));
+                ->addDays($kategorie->frist_tage ?? config('beschwerden.standardfrist_tage'));
         });
     }
 
@@ -100,12 +129,14 @@ class Beschwerde extends Model
     // ---------------------------------------------------------------- Scopes
     // → Handbuch 6.5 „Query Builder und Scopes“
 
+    /** @param  Builder<Beschwerde>  $query */
     #[Scope]
     protected function offen(Builder $query): void
     {
         $query->whereNotIn('status', [BeschwerdeStatus::Erledigt, BeschwerdeStatus::Abgelehnt]);
     }
 
+    /** @param  Builder<Beschwerde>  $query */
     #[Scope]
     protected function ueberfaellig(Builder $query): void
     {
@@ -116,6 +147,7 @@ class Beschwerde extends Model
      * Filter aus der Tabellenansicht – Werte kommen aus der URL (?q=…&status=…)
      * → Handbuch 13.3 „Filter und Suche“
      *
+     * @param  Builder<Beschwerde>  $query
      * @param  array<string, mixed>  $filter
      */
     #[Scope]
