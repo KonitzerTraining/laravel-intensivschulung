@@ -8,6 +8,8 @@
 # Alle Kennwörter hier sind reine Platzhalter für die lokale Schulungsumgebung.
 # In echten Umgebungen kommen sie aus einer .env-Datei bzw. einem Secret-Store.
 
+name: beschwerden
+
 services:
   # Apache + PHP 8.4 mit allen Erweiterungen, die die Anwendung braucht
   app:

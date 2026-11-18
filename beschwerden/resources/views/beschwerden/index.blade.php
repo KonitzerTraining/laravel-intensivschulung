@@ -5,7 +5,11 @@
 @section('titel', 'Beschwerden')
 
 @section('inhalt')
-    <h1 class="h3 mb-3">Beschwerden</h1>
+    <div class="d-flex align-items-center mb-3">
+        <h1 class="h3 mb-0">Beschwerden</h1>
+        <a href="{{ route('beschwerden.create') }}" class="btn btn-primary ms-auto">Beschwerde erfassen</a>
+    </div>
+    <x-meldungen />
 
     <div class="table-responsive bg-white border rounded">
         <table class="table table-hover align-middle mb-0">
@@ -23,12 +27,12 @@
             <tbody>
                 @forelse ($beschwerden as $beschwerde)
                     <tr>
-                        <td class="text-nowrap">{{ $beschwerde->aktenzeichen }}</td>
+                        <td class="text-nowrap"><a href="{{ route('beschwerden.show', $beschwerde) }}">{{ $beschwerde->aktenzeichen }}</a></td>
                         <td>{{ $beschwerde->betreff }}</td>
                         {{-- Zugriff auf die Relation wie auf eine Eigenschaft --}}
                         <td>{{ $beschwerde->kategorie->name }}</td>
                         <td>{{ $beschwerde->fachbereich->name }}</td>
-                        <td><span class="badge text-bg-{{ $beschwerde->status->farbe() }}">{{ $beschwerde->status->label() }}</span></td>
+                        <td><x-status-badge :status="$beschwerde->status" /></td>
                         <td class="text-nowrap @if ($beschwerde->ist_ueberfaellig) text-danger fw-semibold @endif">
                             {{ $beschwerde->frist_bis->format('d.m.Y') }}
                         </td>

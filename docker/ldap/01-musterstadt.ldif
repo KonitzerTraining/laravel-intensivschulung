@@ -1,0 +1,39 @@
+# Test-Verzeichnis der Stadt Musterstadt – nur für die Schulung
+# → Handbuch 16.2 „Anmeldung gegen LDAP“
+# Alle Konten haben das Platzhalter-Kennwort „schulung“.
+
+dn: ou=Mitarbeitende,dc=musterstadt,dc=test
+objectClass: organizationalUnit
+ou: Mitarbeitende
+
+dn: uid=s.berger,ou=Mitarbeitende,dc=musterstadt,dc=test
+objectClass: inetOrgPerson
+uid: s.berger
+cn: Sandra Berger
+sn: Berger
+givenName: Sandra
+mail: s.berger@musterstadt.test
+departmentNumber: 66
+title: Sachbearbeitung
+userPassword: schulung
+
+dn: uid=m.yilmaz,ou=Mitarbeitende,dc=musterstadt,dc=test
+objectClass: inetOrgPerson
+uid: m.yilmaz
+cn: Murat Yilmaz
+sn: Yilmaz
+givenName: Murat
+mail: m.yilmaz@musterstadt.test
+departmentNumber: 32
+title: Sachbearbeitung
+userPassword: schulung
+
+dn: uid=k.hoffmann,ou=Mitarbeitende,dc=musterstadt,dc=test
+objectClass: inetOrgPerson
+uid: k.hoffmann
+cn: Katrin Hoffmann
+sn: Hoffmann
+givenName: Katrin
+mail: k.hoffmann@musterstadt.test
+title: Leitung
+userPassword: schulung

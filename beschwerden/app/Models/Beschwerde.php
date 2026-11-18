@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\BeschwerdeStatus;
 use App\Enums\Eingangskanal;
 use App\Enums\Prioritaet;
+use App\Models\Concerns\HatAktenzeichen;
 use Database\Factories\BeschwerdeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -18,7 +19,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\DB;
 
 // Zentrales Modell: eine Beschwerde einer Bürgerin oder eines Bürgers
 // Active Record: das Objekt kennt seine Tabelle und speichert sich selbst ($beschwerde->save())
@@ -35,6 +35,7 @@ class Beschwerde extends Model
     /** @use HasFactory<BeschwerdeFactory> */
     use HasFactory;
 
+    use HatAktenzeichen;     // Aktenzeichen aus der Sequenz – als Trait ausgelagert (Tag 3)
     use SoftDeletes;
 
     // Casts wandeln Datenbankwerte in PHP-Typen um – und beim Speichern zurück
@@ -54,7 +55,7 @@ class Beschwerde extends Model
     }
 
     // Model-Events: läuft vor dem ersten INSERT
-    // → Handbuch 6.6 „Aktenzeichen über eine Sequenz“
+    // → Handbuch 6.6 „Model-Events und Aktenzeichen“
     protected static function booted(): void
     {
         static::creating(function (Beschwerde $beschwerde): void {
@@ -66,17 +67,7 @@ class Beschwerde extends Model
             $beschwerde->fachbereich_id ??= $kategorie?->fachbereich_id;
             $beschwerde->frist_bis ??= $beschwerde->eingegangen_am
                 ->addDays($kategorie?->frist_tage ?? config('beschwerden.standardfrist_tage'));
-
-            $beschwerde->aktenzeichen ??= self::naechstesAktenzeichen($beschwerde->eingegangen_am->year);
         });
-    }
-
-    // nextval() holt die nächste Nummer – auch bei parallelen Zugriffen eindeutig
-    public static function naechstesAktenzeichen(int $jahr): string
-    {
-        $nummer = DB::selectOne("SELECT nextval('beschwerden_aktenzeichen_seq') AS nr")->nr;
-
-        return sprintf('%s-%d-%05d', config('beschwerden.aktenzeichen_prefix'), $jahr, $nummer);
     }
 
     // ---------------------------------------------------------------- Relationen

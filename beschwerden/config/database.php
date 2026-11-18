@@ -84,6 +84,35 @@ return [
             ]) : [],
         ],
 
+        // Bestandsdatenbank des Altsystems (MariaDB) – zweite Verbindung neben PostgreSQL
+        // Zugriff: DB::connection('bestand') oder #[Connection('bestand')] am Modell
+        // → Handbuch 10.2 „MariaDB als zweite Verbindung“
+        'bestand' => [
+            'driver' => 'mariadb',
+            'host' => env('DB_BESTAND_HOST', '127.0.0.1'),
+            'port' => env('DB_BESTAND_PORT', '3307'),
+            'database' => env('DB_BESTAND_DATABASE', 'altsystem'),
+            'username' => env('DB_BESTAND_USERNAME', 'altsystem'),
+            'password' => env('DB_BESTAND_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => true,
+        ],
+
+        // Oracle braucht das Zusatzpaket yajra/laravel-oci8 und die PHP-Erweiterung oci8
+        // (Oracle Instant Client). Danach genügt ein Eintrag wie dieser:
+        // → Handbuch 10.4 „Oracle anbinden“
+        // 'oracle' => [
+        //     'driver' => 'oracle',
+        //     'host' => env('DB_ORACLE_HOST'),
+        //     'port' => env('DB_ORACLE_PORT', '1521'),
+        //     'service_name' => env('DB_ORACLE_SERVICE'),
+        //     'username' => env('DB_ORACLE_USERNAME'),
+        //     'password' => env('DB_ORACLE_PASSWORD'),
+        //     'charset' => 'AL32UTF8',
+        // ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
